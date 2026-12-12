@@ -42,6 +42,7 @@ const envSchema = Joi.object({
   SEED_ADMIN_NAME: Joi.string().default('Admin'),
   SEED_ADMIN_EMAIL: Joi.string().email().optional(),
   SEED_ADMIN_PASSWORD: Joi.string().min(8).optional(),
+  SEED_USER_PASSWORD: Joi.string().min(8).optional(),
 }).unknown(true);
 
 const { value, error } = envSchema.validate(process.env, { abortEarly: false });
@@ -84,6 +85,7 @@ const env = Object.freeze({
     email: value.SEED_ADMIN_EMAIL,
     password: value.SEED_ADMIN_PASSWORD,
   }),
+  seedUserPassword: value.SEED_USER_PASSWORD,
 });
 
 module.exports = env;

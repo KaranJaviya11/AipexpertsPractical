@@ -102,6 +102,7 @@ const getBoard = {
       .trim()
       .max(200)
       .pattern(/^[A-Za-z0-9_-]+$/)
+      .allow('') // empty = first page
       .messages({ 'string.pattern.base': 'cursor is not valid' }),
     limit: Joi.number().integer().min(1).max(BOARD_MAX_LIMIT).default(BOARD_DEFAULT_LIMIT),
   })
