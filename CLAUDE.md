@@ -84,8 +84,8 @@ CLIENT_URL=http://localhost:3000
 
 ### frontend/.env.example
 ```env
-# Use REACT_APP_ prefix for Create React App, or VITE_ prefix for Vite
-REACT_APP_API_BASE_URL=http://localhost:5000/api
+# Vite exposes only variables prefixed with VITE_
+VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
 ---
