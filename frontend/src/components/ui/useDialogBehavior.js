@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react';
 
+// Open dialogs, oldest first. Only the last (top-most) one reacts to Escape, so a
+// ConfirmDialog opened over a Drawer closes alone.
+const openStack = [];
+
 /**
  * Shared behaviour for Modal and Drawer while open:
  * Escape closes, page scroll is locked, focus moves into the panel and returns
@@ -27,8 +31,11 @@ export function useDialogBehavior(isOpen, onClose) {
       panelRef.current;
     focusTarget?.focus();
 
+    const entry = {};
+    openStack.push(entry);
+
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && openStack.at(-1) === entry) {
         event.stopPropagation();
         onCloseRef.current?.();
       }
@@ -36,6 +43,7 @@ export function useDialogBehavior(isOpen, onClose) {
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
+      openStack.splice(openStack.indexOf(entry), 1);
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = overflow;
       if (previouslyFocused instanceof HTMLElement) {

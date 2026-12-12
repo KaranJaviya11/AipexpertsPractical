@@ -1,25 +1,38 @@
-import { useNavigate, useParams } from 'react-router';
-import { Drawer, SkeletonGroup, SkeletonText, Skeleton } from '../../components/ui';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import { Drawer } from '../../components/ui';
 import { SectionErrorBoundary } from '../../components/errors/SectionErrorBoundary';
+import { IssueDetailsPanel } from './details/IssueDetailsPanel';
+import { IssueHeaderActions } from './details/IssueHeaderActions';
+import { useIssue } from './details/useIssueDetails';
 
 /**
- * Placeholder: issue details are built in F5.
- * Rendered as a child route of the board/list, so the board stays behind the drawer.
- * Closing goes back to the parent route.
+ * Issue details in a drawer, rendered as a child route of the board or the list so
+ * the page stays behind it. Closing goes back to the parent route; a refresh on the
+ * issue URL reopens it.
  */
 export default function IssueDetailsRoute() {
   const navigate = useNavigate();
-  const { issueId } = useParams();
+  const { pathname } = useLocation();
+  const { projectId, issueId } = useParams();
+  const { data: issue } = useIssue(issueId);
   const close = () => navigate('../..', { relative: 'path' });
+  const from = pathname.includes('/list/issues/') ? 'list' : 'board';
 
   return (
-    <Drawer isOpen onClose={close} title="Issue">
+    <Drawer
+      isOpen
+      onClose={close}
+      title={issue?.key ?? 'Issue'}
+      headerActions={issue && <IssueHeaderActions issue={issue} onDeleted={close} />}
+    >
       <SectionErrorBoundary title="Could not show this issue" resetKeys={[issueId]} className="m-4">
-        <SkeletonGroup label="Loading issue" className="space-y-6 p-4 sm:p-6">
-          <Skeleton className="h-7 w-3/4" />
-          <SkeletonText lines={4} />
-          <Skeleton className="h-32" />
-        </SkeletonGroup>
+        <IssueDetailsPanel
+          key={issueId}
+          projectId={projectId}
+          issueId={issueId}
+          from={from}
+          onClose={close}
+        />
       </SectionErrorBoundary>
     </Drawer>
   );
