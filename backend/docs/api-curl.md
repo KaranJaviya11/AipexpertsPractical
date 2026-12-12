@@ -365,6 +365,56 @@ curl --location --request DELETE '{{baseUrl}}/comments/<commentId>' \
 --header 'Authorization: Bearer {{accessToken}}'
 ```
 
+## Dashboard
+
+### Stats
+
+```bash
+curl --location '{{baseUrl}}/dashboard/stats' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+Example response `data`:
+
+```json
+{
+  "totalProjects": 3,
+  "activeProjects": 2,
+  "totalIssues": 9,
+  "openIssues": 6,
+  "completedIssues": 3,
+  "overdueIssues": 3,
+  "byStatus": { "TODO": 3, "IN_PROGRESS": 2, "IN_REVIEW": 1, "DONE": 3 },
+  "openByPriority": { "LOW": 1, "MEDIUM": 4, "HIGH": 0, "CRITICAL": 1 },
+  "dueToday": {
+    "total": 1,
+    "issues": [
+      {
+        "_id": "...",
+        "key": "ALP-110",
+        "title": "Fix checkout",
+        "type": "BUG",
+        "status": "IN_PROGRESS",
+        "priority": "CRITICAL",
+        "dueDate": "2026-12-12T00:00:00.000Z",
+        "assignee": { "_id": "...", "name": "John", "email": "john@example.com" },
+        "project": { "_id": "...", "name": "Alpha", "key": "ALP" }
+      }
+    ]
+  }
+}
+```
+
+ADMIN gets numbers for every project; MANAGER and MEMBER only for projects they belong to.
+
+- Open = not DONE · Completed = DONE
+- Overdue = not DONE and due date before today (due today is not overdue)
+- `openByPriority` = open (not DONE) issues per priority; every priority is listed, even with 0
+- `dueToday` = open issues due today (UTC): `total` count plus up to 10 issues, highest priority
+  first
+
+Takes no query parameters.
+
 ---
 
 ## Error cases worth trying
@@ -404,3 +454,4 @@ curl --location --request DELETE '{{baseUrl}}/comments/<commentId>' \
 | Edit your comment more than 20 minutes after posting         | 403 `Comments can only be edited within 20 minutes of posting` |
 | MEMBER or MANAGER deletes someone else's comment             | 403 `You can only delete your own comments`                    |
 | `PATCH /comments/<unknown id>`                               | 404 `Comment not found`                                        |
+| `GET /dashboard/stats?projectId=x`                           | 400 (no query parameters allowed)                              |

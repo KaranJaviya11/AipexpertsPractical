@@ -1,6 +1,7 @@
 const Joi = require('joi');
 const { ISSUE_TYPE, ISSUE_STATUS, ISSUE_PRIORITY } = require('../constants/enums');
 const { objectId, paginationQuery, searchQuery } = require('./common');
+const { startOfTodayUtc } = require('../utils/dates');
 
 const BOARD_DEFAULT_LIMIT = 20;
 const BOARD_MAX_LIMIT = 50;
@@ -11,11 +12,6 @@ const enumValue = (values) =>
     .trim()
     .uppercase()
     .valid(...values);
-
-const startOfTodayUtc = () => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-};
 
 /** ISO date, today or later. null clears the due date. */
 const dueDate = Joi.date()

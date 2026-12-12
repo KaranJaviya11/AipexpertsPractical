@@ -6,6 +6,7 @@ const userRoutes = require('./user.routes');
 const projectRoutes = require('./project.routes');
 const { issueRouter } = require('./issue.routes');
 const { commentRouter } = require('./comment.routes');
+const dashboardRoutes = require('./dashboard.routes');
 
 const router = express.Router();
 
@@ -27,5 +28,6 @@ router.use('/users', userRoutes);
 router.use('/projects', projectRoutes);
 router.use('/issues', issueRouter);
 router.use('/comments', commentRouter);
+router.use('/dashboard', dashboardRoutes);
 
 module.exports = router;
