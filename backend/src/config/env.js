@@ -19,8 +19,19 @@ const envSchema = Joi.object({
 
   JWT_ACCESS_SECRET: Joi.string().min(32).required(),
   JWT_ACCESS_EXPIRES_IN: Joi.string().pattern(DURATION_PATTERN).default('5m'),
+  JWT_ISSUER: Joi.string().default('mini-jira-api'),
+  JWT_AUDIENCE: Joi.string().default('mini-jira-client'),
   REFRESH_TOKEN_EXPIRES_IN: Joi.string().pattern(DURATION_PATTERN).default('7d'),
   REFRESH_COOKIE_NAME: Joi.string().default('refreshToken'),
+  REFRESH_COOKIE_SAMESITE: Joi.string().valid('strict', 'lax', 'none').default('strict'),
+  REFRESH_COOKIE_SECURE: Joi.boolean()
+    .default(false)
+    .when('REFRESH_COOKIE_SAMESITE', {
+      is: 'none',
+      then: Joi.valid(true).messages({
+        'any.only': 'must be true when REFRESH_COOKIE_SAMESITE=none',
+      }),
+    }),
 
   COMMENT_EDIT_WINDOW_MINUTES: Joi.number().integer().min(1).default(20),
 
@@ -52,11 +63,16 @@ const env = Object.freeze({
   jwt: Object.freeze({
     accessSecret: value.JWT_ACCESS_SECRET,
     accessExpiresIn: value.JWT_ACCESS_EXPIRES_IN,
+    accessExpiresInSeconds: durationToMs(value.JWT_ACCESS_EXPIRES_IN) / 1000,
+    issuer: value.JWT_ISSUER,
+    audience: value.JWT_AUDIENCE,
   }),
   refreshToken: Object.freeze({
     expiresIn: value.REFRESH_TOKEN_EXPIRES_IN,
     expiresInMs: durationToMs(value.REFRESH_TOKEN_EXPIRES_IN),
     cookieName: value.REFRESH_COOKIE_NAME,
+    cookieSameSite: value.REFRESH_COOKIE_SAMESITE,
+    cookieSecure: value.REFRESH_COOKIE_SECURE,
   }),
 
   commentEditWindowMs: value.COMMENT_EDIT_WINDOW_MINUTES * 60 * 1000,

@@ -1,6 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const { sendSuccess } = require('../utils/response');
+const authRoutes = require('./auth.routes');
+const userRoutes = require('./user.routes');
 
 const router = express.Router();
 
@@ -17,7 +19,7 @@ router.get('/health', (_req, res) =>
   }),
 );
 
-// Feature routers are mounted here in later phases, e.g.:
-// router.use('/auth', authRoutes);
+router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
 
 module.exports = router;
