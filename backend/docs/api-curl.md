@@ -125,17 +125,95 @@ curl --location --request PATCH '{{baseUrl}}/users/<userId>/role' \
 
 The user is logged out everywhere and must log in again. Changing your own role → 400.
 
+## Projects
+
+ADMIN can see and manage every project. MANAGER and MEMBER only see projects they are a member of.
+
+### Create project (ADMIN)
+
+```bash
+curl --location '{{baseUrl}}/projects' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "name": "E-Commerce Platform",
+  "key": "ECOM",
+  "description": "Online shop rebuild",
+  "status": "ACTIVE"
+}'
+```
+
+Rules: `name` 3–100 chars · `key` 2–10 letters, stored uppercase, unique · `description` max 2000
+(optional) · `status` ACTIVE | ON_HOLD | COMPLETED | PENDING (optional, default PENDING). The creator
+becomes the first member.
+
+### List projects
+
+```bash
+curl --location '{{baseUrl}}/projects?search=ecom&status=ACTIVE&page=1&limit=20' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+Query: `search` (name or key, optional) · `status` (optional) · `page` ≥1 · `limit` 1–100.
+
+### Project details (with members)
+
+```bash
+curl --location '{{baseUrl}}/projects/<projectId>' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+### Update project (ADMIN)
+
+```bash
+curl --location --request PATCH '{{baseUrl}}/projects/<projectId>' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "name": "E-Commerce Platform v2",
+  "description": "Updated description",
+  "status": "ON_HOLD"
+}'
+```
+
+Send at least one of `name`, `description`, `status`. The `key` cannot be changed.
+
+### Add member (ADMIN)
+
+```bash
+curl --location '{{baseUrl}}/projects/<projectId>/members' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "userId": "<userId>"
+}'
+```
+
+### Remove member (ADMIN)
+
+```bash
+curl --location --request DELETE '{{baseUrl}}/projects/<projectId>/members/<userId>' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
 ---
 
 ## Error cases worth trying
 
-| Request                                      | Expected                                     |
-| -------------------------------------------- | -------------------------------------------- |
-| Register the same email again                | 409 `Email is already registered`            |
-| Register with `"role": "ADMIN"` in body      | 400 (unknown field)                          |
-| Login with wrong password                    | 401 `Invalid email or password`              |
-| `/auth/me` without the Authorization header  | 401 `Access token is missing`                |
-| `/auth/me` after logout with the old token   | 401 `Session has ended, please log in again` |
-| `/users` as a MEMBER                         | 403                                          |
-| `PATCH /users/123/role`                      | 400 (invalid id)                             |
-| Refresh twice using the **old** cookie value | 401, and that session is revoked             |
+| Request                                          | Expected                                     |
+| ------------------------------------------------ | -------------------------------------------- |
+| Register the same email again                    | 409 `Email is already registered`            |
+| Register with `"role": "ADMIN"` in body          | 400 (unknown field)                          |
+| Login with wrong password                        | 401 `Invalid email or password`              |
+| `/auth/me` without the Authorization header      | 401 `Access token is missing`                |
+| `/auth/me` after logout with the old token       | 401 `Session has ended, please log in again` |
+| `/users` as a MEMBER                             | 403                                          |
+| `PATCH /users/123/role`                          | 400 (invalid id)                             |
+| Refresh twice using the **old** cookie value     | 401, and that session is revoked             |
+| Create a project with an existing key (any case) | 409 `Project key "ECOM" already exists`      |
+| Create a project as MANAGER or MEMBER            | 403                                          |
+| `PATCH /projects/<id>` with `"key"` in body      | 400 `Project key cannot be changed`          |
+| Project details for a project you are not in     | 403 `You are not a member of this project`   |
+| `GET /projects/<unknown id>`                     | 404 `Project not found`                      |
+| Add a user who is already a member               | 409                                          |
+| Remove a user who is not a member                | 404                                          |
