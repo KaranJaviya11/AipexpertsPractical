@@ -1,0 +1,69 @@
+const ROLES = Object.freeze({
+  ADMIN: 'ADMIN',
+  MANAGER: 'MANAGER',
+  MEMBER: 'MEMBER',
+});
+
+const PROJECT_STATUS = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  ON_HOLD: 'ON_HOLD',
+  COMPLETED: 'COMPLETED',
+  PENDING: 'PENDING',
+});
+
+const DEFAULT_PROJECT_STATUS = PROJECT_STATUS.PENDING;
+
+const ISSUE_TYPE = Object.freeze({
+  TASK: 'TASK',
+  BUG: 'BUG',
+  STORY: 'STORY',
+});
+
+const ISSUE_STATUS = Object.freeze({
+  TODO: 'TODO',
+  IN_PROGRESS: 'IN_PROGRESS',
+  IN_REVIEW: 'IN_REVIEW',
+  DONE: 'DONE',
+});
+
+const ISSUE_PRIORITY = Object.freeze({
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  CRITICAL: 'CRITICAL',
+});
+
+const ACTIVITY_ACTION = Object.freeze({
+  ISSUE_CREATED: 'ISSUE_CREATED',
+  ASSIGNEE_CHANGED: 'ASSIGNEE_CHANGED',
+  PRIORITY_CHANGED: 'PRIORITY_CHANGED',
+  STATUS_CHANGED: 'STATUS_CHANGED',
+  COMMENT_ADDED: 'COMMENT_ADDED',
+});
+
+/** Human-readable labels used when building activity messages. */
+const LABELS = Object.freeze({
+  [ISSUE_STATUS.TODO]: 'TO DO',
+  [ISSUE_STATUS.IN_PROGRESS]: 'IN PROGRESS',
+  [ISSUE_STATUS.IN_REVIEW]: 'IN REVIEW',
+  [ISSUE_STATUS.DONE]: 'DONE',
+  [ISSUE_PRIORITY.LOW]: 'Low',
+  [ISSUE_PRIORITY.MEDIUM]: 'Medium',
+  [ISSUE_PRIORITY.HIGH]: 'High',
+  [ISSUE_PRIORITY.CRITICAL]: 'Critical',
+});
+
+/** Issue numbers start after this value, so the first issue is <KEY>-101. */
+const ISSUE_NUMBER_START = 100;
+
+module.exports = {
+  ROLES,
+  PROJECT_STATUS,
+  DEFAULT_PROJECT_STATUS,
+  ISSUE_TYPE,
+  ISSUE_STATUS,
+  ISSUE_PRIORITY,
+  ACTIVITY_ACTION,
+  LABELS,
+  ISSUE_NUMBER_START,
+};
