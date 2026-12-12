@@ -140,15 +140,16 @@ Log in with one of the [seeded accounts](#seeded-accounts) above, e.g. the manag
 
 #### Screens
 
-| Route                                 | Screen                                                                      |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| `/login`, `/register`                 | Login, registration (new accounts are MEMBERs)                              |
-| `/`                                   | Dashboard: stat cards, issues by status, open issues by priority, due today |
-| `/projects`                           | Project list: search, status filter, pagination; ADMIN creates projects     |
-| `/projects/:id`                       | Project details and members; ADMIN edits and adds/removes members           |
-| `/projects/:id/board`                 | JIRA board: drag and drop, filters, infinite scroll per column              |
-| `/projects/:id/list`                  | Issue table/cards with filters, sorting and page-based pagination           |
-| `/projects/:id/board/issues/:issueId` | Issue details panel over the board (also `/list/issues/:issueId`)           |
+| Route                                 | Screen                                                                       |
+| ------------------------------------- | ---------------------------------------------------------------------------- |
+| `/login`, `/register`                 | Login, registration (new accounts are MEMBERs)                               |
+| `/`                                   | Dashboard: stat cards, issues by status, open issues by priority, due today  |
+| `/projects`                           | Project list: search, status filter, pagination; ADMIN creates projects      |
+| `/projects/:id`                       | Project details and members; ADMIN edits and adds/removes members            |
+| `/projects/:id/board`                 | JIRA board: drag and drop, filters, infinite scroll per column               |
+| `/projects/:id/list`                  | Issue table/cards with filters, sorting and page-based pagination            |
+| `/projects/:id/board/issues/:issueId` | Issue details panel over the board (also `/list/issues/:issueId`)            |
+| `/users`                              | ADMIN only: list users and change their role (others see a "no access" page) |
 
 Every screen works on phones (375 px), tablets (768 px), laptops (1024 px) and desktops (1440 px).
 
@@ -246,7 +247,7 @@ The assignment allows adjusting permissions if documented; this is the implement
 | Add / read comments                      | ✅                                | ✅                      | ✅                                         |
 | Edit comments                            | own, within 20 minutes of posting | same                    | same                                       |
 | Delete comments                          | any                               | own                     | own                                        |
-| Change user roles                        | ✅                                | ❌                      | ❌                                         |
+| Change user roles (Users page)           | ✅                                | ❌                      | ❌                                         |
 
 Issue and comment rights apply only inside projects the user is a member of (ADMIN: all projects).
 An assignee must be a member of the project.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDebounce } from '../../hooks/useDebounce';
+import { useDebounce } from './useDebounce';
 
 /**
  * Text input state for a URL "search" filter. The URL is updated only after typing

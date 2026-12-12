@@ -4,6 +4,7 @@ export const paths = {
   register: () => '/register',
   dashboard: () => '/',
   projects: () => '/projects',
+  users: () => '/users',
   project: (projectId) => `/projects/${projectId}`,
   board: (projectId) => `/projects/${projectId}/board`,
   list: (projectId) => `/projects/${projectId}/list`,

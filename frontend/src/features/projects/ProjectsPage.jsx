@@ -9,7 +9,7 @@ import { DEFAULT_PAGE_SIZE, PROJECT_STATUSES } from '../../utils/constants';
 import { ProjectFormModal } from './components/ProjectFormModal';
 import { ProjectList, ProjectListSkeleton } from './components/ProjectList';
 import { useProjects } from './hooks';
-import { useDebouncedSearchFilter } from './useDebouncedSearchFilter';
+import { useDebouncedSearchFilter } from '../../hooks/useDebouncedSearchFilter';
 
 const FILTER_DEFAULTS = { search: '', status: '', page: '1' };
 

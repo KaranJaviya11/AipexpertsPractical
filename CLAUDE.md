@@ -77,8 +77,10 @@ NODE_ENV=development
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/app_db
 MONGO_URI_TEST=mongodb://127.0.0.1:27017/app_db_test
-JWT_SECRET=replace_with_a_strong_secret
-JWT_EXPIRES_IN=1d
+JWT_ACCESS_SECRET=replace_with_a_long_random_secret
+JWT_ACCESS_EXPIRES_IN=5m
+REFRESH_TOKEN_EXPIRES_IN=7d
+# full list of keys: backend/.env.example
 CLIENT_URL=http://localhost:3000
 ```
 

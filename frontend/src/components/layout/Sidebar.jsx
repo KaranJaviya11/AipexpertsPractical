@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { Link, NavLink } from 'react-router';
-import { NAV_ITEMS } from './navigation';
+import { navItemsFor } from './navigation';
+import { useAuth } from '../../hooks/useAuth';
 import { paths } from '../../utils/paths';
 
 export function Logo() {
@@ -14,9 +15,10 @@ export function Logo() {
 
 /** Navigation links. Used by the desktop sidebar and the mobile menu. */
 export function NavLinks({ onNavigate }) {
+  const { user } = useAuth();
   return (
     <ul className="space-y-1">
-      {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+      {navItemsFor(user?.role).map(({ to, label, icon: Icon, end }) => (
         <li key={to}>
           <NavLink
             to={to}

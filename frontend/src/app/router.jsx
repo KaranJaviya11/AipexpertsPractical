@@ -4,7 +4,8 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { AuthSkeleton } from '../components/layout/AppShellSkeleton';
 import { PageSkeleton } from '../components/layout/PageSkeleton';
 import { ProjectLayout } from '../components/layout/ProjectLayout';
-import { ProtectedRoute, PublicOnlyRoute } from '../components/layout/routeGuards';
+import { ProtectedRoute, PublicOnlyRoute, RequireRole } from '../components/layout/routeGuards';
+import { ROLES } from '../utils/constants';
 import { RouteErrorPage } from '../components/errors/RouteErrorPage';
 
 import {
@@ -17,6 +18,7 @@ import {
   ProjectDetailsPage,
   ProjectsPage,
   RegisterPage,
+  UsersPage,
 } from './lazyPages';
 
 /** Wraps a lazy page so a skeleton (never a spinner) shows while its code loads. */
@@ -32,6 +34,7 @@ const page = (Component, fallback = <PageSkeleton />) => (
  *   Logged in only (ProtectedRoute):
  *     /                                         dashboard
  *     /projects                                 project list
+ *     /users                                    user roles (ADMIN only, RequireRole)
  *     /projects/:projectId                      project details + members
  *     /projects/:projectId/board                board
  *     /projects/:projectId/board/issues/:id     issue details over the board
@@ -65,6 +68,10 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: page(DashboardPage) },
               { path: 'projects', element: page(ProjectsPage) },
+              {
+                element: <RequireRole roles={[ROLES.ADMIN]} />,
+                children: [{ path: 'users', element: page(UsersPage) }],
+              },
               {
                 path: 'projects/:projectId',
                 element: <ProjectLayout />,

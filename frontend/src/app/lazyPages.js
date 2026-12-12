@@ -9,4 +9,5 @@ export const ProjectDetailsPage = lazy(() => import('../features/projects/Projec
 export const BoardPage = lazy(() => import('../features/issues/BoardPage'));
 export const IssueListPage = lazy(() => import('../features/issues/IssueListPage'));
 export const IssueDetailsRoute = lazy(() => import('../features/issues/IssueDetailsRoute'));
+export const UsersPage = lazy(() => import('../features/users/UsersPage'));
 export const NotFoundPage = lazy(() => import('../features/misc/NotFoundPage'));
