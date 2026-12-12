@@ -1,6 +1,10 @@
 const Joi = require('joi');
 const { ISSUE_TYPE, ISSUE_STATUS, ISSUE_PRIORITY } = require('../constants/enums');
-const { objectId, paginationQuery } = require('./common');
+const { objectId, paginationQuery, searchQuery } = require('./common');
+
+const BOARD_DEFAULT_LIMIT = 20;
+const BOARD_MAX_LIMIT = 50;
+const SORT_FIELDS = ['createdAt', 'updatedAt', 'dueDate', 'priority'];
 
 const enumValue = (values) =>
   Joi.string()
@@ -66,4 +70,56 @@ const listActivity = {
   query: Joi.object({ ...paginationQuery }),
 };
 
-module.exports = { createIssue, getIssue, updateIssue, updateStatus, deleteIssue, listActivity };
+/** Search and filters shared by the issue list and the board. */
+const issueFilters = {
+  search: searchQuery,
+  status,
+  priority,
+  type,
+  // A user id, or "unassigned" for issues with no assignee.
+  assignee: Joi.alternatives()
+    .try(objectId(), Joi.string().trim().lowercase().valid('unassigned'))
+    .messages({ 'alternatives.match': 'assignee must be a user id or "unassigned"' }),
+};
+
+const listIssues = {
+  params: Joi.object({ projectId: objectId().required() }),
+  query: Joi.object({
+    ...issueFilters,
+    sortBy: Joi.string()
+      .valid(...SORT_FIELDS)
+      .default('createdAt'),
+    order: Joi.string().trim().lowercase().valid('asc', 'desc').default('desc'),
+    ...paginationQuery,
+  }),
+};
+
+/**
+ * Board: without status -> first page of all 4 columns.
+ * With status (+ cursor) -> next page of that column only (infinite scroll).
+ */
+const getBoard = {
+  params: Joi.object({ projectId: objectId().required() }),
+  query: Joi.object({
+    ...issueFilters,
+    cursor: Joi.string()
+      .trim()
+      .max(200)
+      .pattern(/^[A-Za-z0-9_-]+$/)
+      .messages({ 'string.pattern.base': 'cursor is not valid' }),
+    limit: Joi.number().integer().min(1).max(BOARD_MAX_LIMIT).default(BOARD_DEFAULT_LIMIT),
+  })
+    .with('cursor', 'status')
+    .messages({ 'object.with': 'status is required when cursor is used' }),
+};
+
+module.exports = {
+  createIssue,
+  getIssue,
+  updateIssue,
+  updateStatus,
+  deleteIssue,
+  listActivity,
+  listIssues,
+  getBoard,
+};

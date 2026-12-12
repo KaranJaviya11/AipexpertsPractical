@@ -227,6 +227,47 @@ IN_REVIEW | DONE (default TODO) · `assigneeId` must be a project member, MEMBER
 id · `dueDate` ISO date, today or later. The logged-in user becomes the reporter; the key
 (`ECOM-101`, ...) is generated.
 
+### List issues (search, filters, sorting, page-based pagination)
+
+```bash
+curl --location '{{baseUrl}}/projects/<projectId>/issues?search=login&status=TODO&priority=HIGH&type=BUG&assignee=<userId>&sortBy=priority&order=desc&page=1&limit=20' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+All query params are optional:
+
+- `search` — matches issue key (`ECOM-101`), title or description, case-insensitive
+- `status` TODO | IN_PROGRESS | IN_REVIEW | DONE · `priority` LOW | MEDIUM | HIGH | CRITICAL ·
+  `type` TASK | BUG | STORY
+- `assignee` — a user id, or `unassigned`
+- `sortBy` createdAt (default) | updatedAt | dueDate | priority · `order` desc (default) | asc.
+  Priority sorts by rank (Low → Critical); issues without a due date always come last.
+- `page` ≥1 (default 1) · `limit` 1–100 (default 20)
+
+Response: `{ success, data: [...], page, limit, total, totalPages }`
+
+### Board — first page of every column
+
+```bash
+curl --location '{{baseUrl}}/projects/<projectId>/board?limit=20' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+Response:
+`{ data: { columns: [ { status, total, data: [...], hasMore, nextCursor }, ... ] } }` with the
+columns in order TODO, IN_PROGRESS, IN_REVIEW, DONE. Cards are newest first.
+
+### Board — next page of one column (infinite scroll)
+
+```bash
+curl --location '{{baseUrl}}/projects/<projectId>/board?status=TODO&cursor=<nextCursor>&limit=20' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+Pass the column's `nextCursor` from the previous response. Stop when `hasMore` is false. The board
+accepts the same `search`, `priority`, `type` and `assignee` filters as the list. `limit` 1–50
+(default 20). `cursor` requires `status`.
+
 ### Issue details
 
 ```bash
@@ -307,3 +348,7 @@ Newest first. Each row has `action`, `from`, `to`, `actor` and a ready-made `mes
 | `dueDate` in the past                                        | 400 `dueDate cannot be in the past`             |
 | Delete an issue as MANAGER                                   | 403                                             |
 | `GET /issues/<unknown id>`                                   | 404 `Issue not found`                           |
+| List with `sortBy=title` or `assignee=bob`                   | 400                                             |
+| Board with `cursor` but no `status`                          | 400 `status is required when cursor is used`    |
+| Board with a made-up cursor                                  | 400 `Invalid cursor`                            |
+| List or board of a project you are not in                    | 403                                             |

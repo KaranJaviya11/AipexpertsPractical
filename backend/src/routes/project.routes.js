@@ -4,7 +4,7 @@ const { authenticate, authorize } = require('../middlewares/auth');
 const { ROLES } = require('../constants/enums');
 const projectValidator = require('../validators/project.validator');
 const projectController = require('../controllers/project.controller');
-const { projectIssueRouter } = require('./issue.routes');
+const { projectIssueRouter, boardHandlers } = require('./issue.routes');
 
 const router = express.Router();
 const adminOnly = authorize(ROLES.ADMIN);
@@ -35,5 +35,6 @@ router.delete(
 );
 
 router.use('/:projectId/issues', projectIssueRouter);
+router.get('/:projectId/board', ...boardHandlers);
 
 module.exports = router;

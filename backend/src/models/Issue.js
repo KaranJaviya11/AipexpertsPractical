@@ -71,6 +71,8 @@ const issueSchema = new mongoose.Schema(
 issueSchema.index({ project: 1, issueNumber: 1 }, { unique: true });
 // Board columns and list sorted newest first (also used for cursor pagination).
 issueSchema.index({ project: 1, status: 1, createdAt: -1, _id: -1 });
+// Default issue list sort.
+issueSchema.index({ project: 1, createdAt: -1, _id: -1 });
 issueSchema.index({ project: 1, assignee: 1 });
 issueSchema.index({ project: 1, priority: 1 });
 issueSchema.index({ project: 1, type: 1 });

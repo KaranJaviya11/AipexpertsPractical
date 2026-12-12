@@ -1,4 +1,5 @@
 const issueService = require('../services/issue.service');
+const issueSearchService = require('../services/issueSearch.service');
 const { sendSuccess, sendPaginated } = require('../utils/response');
 
 const createIssue = async (req, res) => {
@@ -47,4 +48,31 @@ const listActivity = async (req, res) => {
   return sendPaginated(res, result);
 };
 
-module.exports = { createIssue, getIssue, updateIssue, updateStatus, deleteIssue, listActivity };
+const listIssues = async (req, res) => {
+  const result = await issueSearchService.listIssues(
+    req.validated.params.projectId,
+    req.validated.query,
+    req.user,
+  );
+  return sendPaginated(res, result);
+};
+
+const getBoard = async (req, res) => {
+  const board = await issueSearchService.getBoard(
+    req.validated.params.projectId,
+    req.validated.query,
+    req.user,
+  );
+  return sendSuccess(res, { data: board });
+};
+
+module.exports = {
+  createIssue,
+  getIssue,
+  updateIssue,
+  updateStatus,
+  deleteIssue,
+  listActivity,
+  listIssues,
+  getBoard,
+};

@@ -11,7 +11,13 @@ const issueController = require('../controllers/issue.controller');
  */
 const projectIssueRouter = express.Router({ mergeParams: true });
 
-projectIssueRouter.post('/', validate(issueValidator.createIssue), issueController.createIssue);
+projectIssueRouter
+  .route('/')
+  .post(validate(issueValidator.createIssue), issueController.createIssue)
+  .get(validate(issueValidator.listIssues), issueController.listIssues);
+
+/** GET /api/projects/:projectId/board, also mounted inside the project router. */
+const boardHandlers = [validate(issueValidator.getBoard), issueController.getBoard];
 
 /** Routes under /api/issues/:issueId. */
 const issueRouter = express.Router();
@@ -41,4 +47,4 @@ issueRouter.get(
   issueController.listActivity,
 );
 
-module.exports = { projectIssueRouter, issueRouter };
+module.exports = { projectIssueRouter, issueRouter, boardHandlers };
