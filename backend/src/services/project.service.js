@@ -5,6 +5,7 @@ const Project = require('../models/Project');
 const User = require('../models/User');
 const { ROLES } = require('../constants/enums');
 const { getAccessibleProject } = require('./projectAccess.service');
+const { hasAssignedIssues } = require('./issue.service');
 
 const USER_FIELDS = 'name email role';
 const PROJECT_POPULATE = [
@@ -111,7 +112,11 @@ const removeMember = async (projectId, userId) => {
     throw ApiError.notFound('User is not a member of this project');
   }
 
-  // TODO(phase 4): refuse with 409 when the user still has issues assigned in this project.
+  if (await hasAssignedIssues(project._id, userId)) {
+    throw ApiError.conflict(
+      'This user still has issues assigned in this project. Reassign them first.',
+    );
+  }
 
   const updated = await Project.findByIdAndUpdate(
     projectId,

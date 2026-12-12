@@ -1,0 +1,44 @@
+const express = require('express');
+const validate = require('../middlewares/validate');
+const { authenticate, authorize } = require('../middlewares/auth');
+const { ROLES } = require('../constants/enums');
+const issueValidator = require('../validators/issue.validator');
+const issueController = require('../controllers/issue.controller');
+
+/**
+ * Routes under /api/projects/:projectId/issues.
+ * Mounted inside the project router, which already runs authenticate.
+ */
+const projectIssueRouter = express.Router({ mergeParams: true });
+
+projectIssueRouter.post('/', validate(issueValidator.createIssue), issueController.createIssue);
+
+/** Routes under /api/issues/:issueId. */
+const issueRouter = express.Router();
+
+issueRouter.use(authenticate);
+
+issueRouter
+  .route('/:issueId')
+  .get(validate(issueValidator.getIssue), issueController.getIssue)
+  .patch(validate(issueValidator.updateIssue), issueController.updateIssue)
+  .delete(
+    authorize(ROLES.ADMIN),
+    validate(issueValidator.deleteIssue),
+    issueController.deleteIssue,
+  );
+
+// Used by the board's drag and drop.
+issueRouter.patch(
+  '/:issueId/status',
+  validate(issueValidator.updateStatus),
+  issueController.updateStatus,
+);
+
+issueRouter.get(
+  '/:issueId/activity',
+  validate(issueValidator.listActivity),
+  issueController.listActivity,
+);
+
+module.exports = { projectIssueRouter, issueRouter };

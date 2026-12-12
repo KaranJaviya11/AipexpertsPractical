@@ -4,6 +4,7 @@ const { authenticate, authorize } = require('../middlewares/auth');
 const { ROLES } = require('../constants/enums');
 const projectValidator = require('../validators/project.validator');
 const projectController = require('../controllers/project.controller');
+const { projectIssueRouter } = require('./issue.routes');
 
 const router = express.Router();
 const adminOnly = authorize(ROLES.ADMIN);
@@ -32,5 +33,7 @@ router.delete(
   validate(projectValidator.removeMember),
   projectController.removeMember,
 );
+
+router.use('/:projectId/issues', projectIssueRouter);
 
 module.exports = router;

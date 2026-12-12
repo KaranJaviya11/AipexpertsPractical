@@ -196,24 +196,114 @@ curl --location --request DELETE '{{baseUrl}}/projects/<projectId>/members/<user
 --header 'Authorization: Bearer {{accessToken}}'
 ```
 
+Refused with 409 while the user still has issues assigned in this project.
+
+## Issues
+
+Any project member can create and view issues. ADMIN/MANAGER can edit any issue in their projects.
+MEMBER can edit (all fields except the assignee) and move only issues assigned to them. Only ADMIN
+can delete.
+
+### Create issue
+
+```bash
+curl --location '{{baseUrl}}/projects/<projectId>/issues' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "title": "Fix login issue",
+  "description": "Login fails with valid credentials",
+  "type": "BUG",
+  "priority": "HIGH",
+  "status": "TODO",
+  "assigneeId": "<userId>",
+  "dueDate": "2026-12-31"
+}'
+```
+
+Rules: `title` 3–200 (required) · `type` TASK | BUG | STORY (required) · `description` max 5000 ·
+`priority` LOW | MEDIUM | HIGH | CRITICAL (default MEDIUM) · `status` TODO | IN_PROGRESS |
+IN_REVIEW | DONE (default TODO) · `assigneeId` must be a project member, MEMBER may only use their own
+id · `dueDate` ISO date, today or later. The logged-in user becomes the reporter; the key
+(`ECOM-101`, ...) is generated.
+
+### Issue details
+
+```bash
+curl --location '{{baseUrl}}/issues/<issueId>' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+### Update issue (any of: title, description, type, priority, status, assigneeId, dueDate)
+
+```bash
+curl --location --request PATCH '{{baseUrl}}/issues/<issueId>' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "priority": "CRITICAL",
+  "assigneeId": "<userId>",
+  "dueDate": null
+}'
+```
+
+`assigneeId: null` unassigns · `dueDate: null` clears the due date.
+
+### Change status (drag and drop)
+
+```bash
+curl --location --request PATCH '{{baseUrl}}/issues/<issueId>/status' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "status": "IN_PROGRESS"
+}'
+```
+
+### Delete issue (ADMIN)
+
+```bash
+curl --location --request DELETE '{{baseUrl}}/issues/<issueId>' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+### Issue activity / history
+
+```bash
+curl --location '{{baseUrl}}/issues/<issueId>/activity?page=1&limit=20' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+Newest first. Each row has `action`, `from`, `to`, `actor` and a ready-made `message`, e.g.
+`"Sarah changed ECOM-101 status from TO DO to IN PROGRESS"`.
+
 ---
 
 ## Error cases worth trying
 
-| Request                                          | Expected                                     |
-| ------------------------------------------------ | -------------------------------------------- |
-| Register the same email again                    | 409 `Email is already registered`            |
-| Register with `"role": "ADMIN"` in body          | 400 (unknown field)                          |
-| Login with wrong password                        | 401 `Invalid email or password`              |
-| `/auth/me` without the Authorization header      | 401 `Access token is missing`                |
-| `/auth/me` after logout with the old token       | 401 `Session has ended, please log in again` |
-| `/users` as a MEMBER                             | 403                                          |
-| `PATCH /users/123/role`                          | 400 (invalid id)                             |
-| Refresh twice using the **old** cookie value     | 401, and that session is revoked             |
-| Create a project with an existing key (any case) | 409 `Project key "ECOM" already exists`      |
-| Create a project as MANAGER or MEMBER            | 403                                          |
-| `PATCH /projects/<id>` with `"key"` in body      | 400 `Project key cannot be changed`          |
-| Project details for a project you are not in     | 403 `You are not a member of this project`   |
-| `GET /projects/<unknown id>`                     | 404 `Project not found`                      |
-| Add a user who is already a member               | 409                                          |
-| Remove a user who is not a member                | 404                                          |
+| Request                                                      | Expected                                        |
+| ------------------------------------------------------------ | ----------------------------------------------- |
+| Register the same email again                                | 409 `Email is already registered`               |
+| Register with `"role": "ADMIN"` in body                      | 400 (unknown field)                             |
+| Login with wrong password                                    | 401 `Invalid email or password`                 |
+| `/auth/me` without the Authorization header                  | 401 `Access token is missing`                   |
+| `/auth/me` after logout with the old token                   | 401 `Session has ended, please log in again`    |
+| `/users` as a MEMBER                                         | 403                                             |
+| `PATCH /users/123/role`                                      | 400 (invalid id)                                |
+| Refresh twice using the **old** cookie value                 | 401, and that session is revoked                |
+| Create a project with an existing key (any case)             | 409 `Project key "ECOM" already exists`         |
+| Create a project as MANAGER or MEMBER                        | 403                                             |
+| `PATCH /projects/<id>` with `"key"` in body                  | 400 `Project key cannot be changed`             |
+| Project details for a project you are not in                 | 403 `You are not a member of this project`      |
+| `GET /projects/<unknown id>`                                 | 404 `Project not found`                         |
+| Add a user who is already a member                           | 409                                             |
+| Remove a user who is not a member                            | 404                                             |
+| Remove a member who still has assigned issues                | 409                                             |
+| Create an issue with an assignee who is not a project member | 400 `Assignee must be a member of this project` |
+| MEMBER creates an issue assigned to someone else             | 403                                             |
+| MEMBER updates an issue not assigned to them                 | 403                                             |
+| MEMBER changes the assignee                                  | 403 `Members cannot change the assignee`        |
+| `PATCH /issues/<id>/status` with `"status": "BLOCKED"`       | 400                                             |
+| `dueDate` in the past                                        | 400 `dueDate cannot be in the past`             |
+| Delete an issue as MANAGER                                   | 403                                             |
+| `GET /issues/<unknown id>`                                   | 404 `Issue not found`                           |
