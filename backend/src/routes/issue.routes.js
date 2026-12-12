@@ -4,6 +4,7 @@ const { authenticate, authorize } = require('../middlewares/auth');
 const { ROLES } = require('../constants/enums');
 const issueValidator = require('../validators/issue.validator');
 const issueController = require('../controllers/issue.controller');
+const { issueCommentRouter } = require('./comment.routes');
 
 /**
  * Routes under /api/projects/:projectId/issues.
@@ -46,5 +47,7 @@ issueRouter.get(
   validate(issueValidator.listActivity),
   issueController.listActivity,
 );
+
+issueRouter.use('/:issueId/comments', issueCommentRouter);
 
 module.exports = { projectIssueRouter, issueRouter, boardHandlers };

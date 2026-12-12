@@ -2,6 +2,7 @@ const ApiError = require('../utils/ApiError');
 const Issue = require('../models/Issue');
 const Project = require('../models/Project');
 const User = require('../models/User');
+const Comment = require('../models/Comment');
 const { ROLES, ACTIVITY_ACTION } = require('../constants/enums');
 const { getAccessibleProject } = require('./projectAccess.service');
 const activityService = require('./activity.service');
@@ -175,12 +176,14 @@ const updateIssue = async (issueId, data, user) => {
   return populateIssue(issue);
 };
 
-/** ADMIN only (enforced by the route). Also removes the issue's activity. */
+/** ADMIN only (enforced by the route). Also removes the issue's comments and activity. */
 const deleteIssue = async (issueId, user) => {
   const { issue } = await loadIssueForUser(issueId, user);
   await Issue.deleteOne({ _id: issue._id });
-  await activityService.deleteIssueActivity(issue._id);
-  // TODO(phase 6): also delete the issue's comments.
+  await Promise.all([
+    Comment.deleteMany({ issue: issue._id }),
+    activityService.deleteIssueActivity(issue._id),
+  ]);
 };
 
 const listActivity = async (issueId, query, user) => {
@@ -193,6 +196,7 @@ const hasAssignedIssues = (projectId, userId) =>
   Issue.exists({ project: projectId, assignee: userId });
 
 module.exports = {
+  loadIssueForUser,
   createIssue,
   getIssue,
   updateIssue,

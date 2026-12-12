@@ -318,37 +318,89 @@ curl --location '{{baseUrl}}/issues/<issueId>/activity?page=1&limit=20' \
 Newest first. Each row has `action`, `from`, `to`, `actor` and a ready-made `message`, e.g.
 `"Sarah changed ECOM-101 status from TO DO to IN PROGRESS"`.
 
+## Comments
+
+Any project member can add and read comments. Only the author can edit, and only within 20 minutes
+of posting (`COMMENT_EDIT_WINDOW_MINUTES`). The author can delete their own comment at any time;
+ADMIN can delete any comment.
+
+### Add comment
+
+```bash
+curl --location '{{baseUrl}}/issues/<issueId>/comments' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "content": "I have identified the root cause."
+}'
+```
+
+`content` 1–2000 characters (trimmed). Adds a "added a comment" entry to the issue activity.
+
+### List comments (oldest first)
+
+```bash
+curl --location '{{baseUrl}}/issues/<issueId>/comments?page=1&limit=20' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
+Each comment has `content`, `author` (name, email, role), `createdAt`, `updatedAt` and `editedAt`
+(null if never edited).
+
+### Edit own comment (within 20 minutes)
+
+```bash
+curl --location --request PATCH '{{baseUrl}}/comments/<commentId>' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer {{accessToken}}' \
+--data-raw '{
+  "content": "Root cause found: expired token."
+}'
+```
+
+### Delete comment (author or ADMIN)
+
+```bash
+curl --location --request DELETE '{{baseUrl}}/comments/<commentId>' \
+--header 'Authorization: Bearer {{accessToken}}'
+```
+
 ---
 
 ## Error cases worth trying
 
-| Request                                                      | Expected                                        |
-| ------------------------------------------------------------ | ----------------------------------------------- |
-| Register the same email again                                | 409 `Email is already registered`               |
-| Register with `"role": "ADMIN"` in body                      | 400 (unknown field)                             |
-| Login with wrong password                                    | 401 `Invalid email or password`                 |
-| `/auth/me` without the Authorization header                  | 401 `Access token is missing`                   |
-| `/auth/me` after logout with the old token                   | 401 `Session has ended, please log in again`    |
-| `/users` as a MEMBER                                         | 403                                             |
-| `PATCH /users/123/role`                                      | 400 (invalid id)                                |
-| Refresh twice using the **old** cookie value                 | 401, and that session is revoked                |
-| Create a project with an existing key (any case)             | 409 `Project key "ECOM" already exists`         |
-| Create a project as MANAGER or MEMBER                        | 403                                             |
-| `PATCH /projects/<id>` with `"key"` in body                  | 400 `Project key cannot be changed`             |
-| Project details for a project you are not in                 | 403 `You are not a member of this project`      |
-| `GET /projects/<unknown id>`                                 | 404 `Project not found`                         |
-| Add a user who is already a member                           | 409                                             |
-| Remove a user who is not a member                            | 404                                             |
-| Remove a member who still has assigned issues                | 409                                             |
-| Create an issue with an assignee who is not a project member | 400 `Assignee must be a member of this project` |
-| MEMBER creates an issue assigned to someone else             | 403                                             |
-| MEMBER updates an issue not assigned to them                 | 403                                             |
-| MEMBER changes the assignee                                  | 403 `Members cannot change the assignee`        |
-| `PATCH /issues/<id>/status` with `"status": "BLOCKED"`       | 400                                             |
-| `dueDate` in the past                                        | 400 `dueDate cannot be in the past`             |
-| Delete an issue as MANAGER                                   | 403                                             |
-| `GET /issues/<unknown id>`                                   | 404 `Issue not found`                           |
-| List with `sortBy=title` or `assignee=bob`                   | 400                                             |
-| Board with `cursor` but no `status`                          | 400 `status is required when cursor is used`    |
-| Board with a made-up cursor                                  | 400 `Invalid cursor`                            |
-| List or board of a project you are not in                    | 403                                             |
+| Request                                                      | Expected                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| Register the same email again                                | 409 `Email is already registered`                              |
+| Register with `"role": "ADMIN"` in body                      | 400 (unknown field)                                            |
+| Login with wrong password                                    | 401 `Invalid email or password`                                |
+| `/auth/me` without the Authorization header                  | 401 `Access token is missing`                                  |
+| `/auth/me` after logout with the old token                   | 401 `Session has ended, please log in again`                   |
+| `/users` as a MEMBER                                         | 403                                                            |
+| `PATCH /users/123/role`                                      | 400 (invalid id)                                               |
+| Refresh twice using the **old** cookie value                 | 401, and that session is revoked                               |
+| Create a project with an existing key (any case)             | 409 `Project key "ECOM" already exists`                        |
+| Create a project as MANAGER or MEMBER                        | 403                                                            |
+| `PATCH /projects/<id>` with `"key"` in body                  | 400 `Project key cannot be changed`                            |
+| Project details for a project you are not in                 | 403 `You are not a member of this project`                     |
+| `GET /projects/<unknown id>`                                 | 404 `Project not found`                                        |
+| Add a user who is already a member                           | 409                                                            |
+| Remove a user who is not a member                            | 404                                                            |
+| Remove a member who still has assigned issues                | 409                                                            |
+| Create an issue with an assignee who is not a project member | 400 `Assignee must be a member of this project`                |
+| MEMBER creates an issue assigned to someone else             | 403                                                            |
+| MEMBER updates an issue not assigned to them                 | 403                                                            |
+| MEMBER changes the assignee                                  | 403 `Members cannot change the assignee`                       |
+| `PATCH /issues/<id>/status` with `"status": "BLOCKED"`       | 400                                                            |
+| `dueDate` in the past                                        | 400 `dueDate cannot be in the past`                            |
+| Delete an issue as MANAGER                                   | 403                                                            |
+| `GET /issues/<unknown id>`                                   | 404 `Issue not found`                                          |
+| List with `sortBy=title` or `assignee=bob`                   | 400                                                            |
+| Board with `cursor` but no `status`                          | 400 `status is required when cursor is used`                   |
+| Board with a made-up cursor                                  | 400 `Invalid cursor`                                           |
+| List or board of a project you are not in                    | 403                                                            |
+| Add a comment with blank `content`                           | 400 `content cannot be empty`                                  |
+| Edit someone else's comment (ADMIN included)                 | 403 `You can only edit your own comments`                      |
+| Edit your comment more than 20 minutes after posting         | 403 `Comments can only be edited within 20 minutes of posting` |
+| MEMBER or MANAGER deletes someone else's comment             | 403 `You can only delete your own comments`                    |
+| `PATCH /comments/<unknown id>`                               | 404 `Comment not found`                                        |
