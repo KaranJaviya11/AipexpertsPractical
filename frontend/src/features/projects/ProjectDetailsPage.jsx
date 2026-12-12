@@ -10,8 +10,8 @@ import { ProjectOverview } from './components/ProjectOverview';
 
 function DetailsSkeleton() {
   return (
-    <SkeletonGroup label="Loading project details" className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-5 lg:col-span-2">
+    <SkeletonGroup label="Loading project details" className="grid gap-4 xl:grid-cols-3 xl:gap-6">
+      <div className="rounded-lg border border-slate-200 bg-white p-5 xl:col-span-2">
         <Skeleton className="h-5 w-24" />
         <SkeletonText lines={3} className="mt-5" />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -39,7 +39,7 @@ function DetailsSkeleton() {
   );
 }
 
-/** Project overview (2/3) and members (1/3) on large screens; stacked below lg. */
+/** Project overview (2/3) and members (1/3) from xl; stacked below (members get full width). */
 export default function ProjectDetailsPage() {
   const { projectId } = useParams();
   const { data: project, isPending, isError } = useProject(projectId);
@@ -55,8 +55,8 @@ export default function ProjectDetailsPage() {
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-6">
-      <div className="min-w-0 lg:col-span-2">
+    <div className="grid items-start gap-4 xl:grid-cols-3 xl:gap-6">
+      <div className="min-w-0 xl:col-span-2">
         <SectionErrorBoundary title="Project overview failed to load">
           <ProjectOverview project={project} canEdit={can.manageProjects} onEdit={editModal.open} />
         </SectionErrorBoundary>

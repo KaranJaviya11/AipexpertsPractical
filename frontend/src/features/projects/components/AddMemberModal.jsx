@@ -79,32 +79,41 @@ export function AddMemberModal({ project, onClose }) {
         />
       );
     }
+    const hasMore = data.total > data.data.length;
     return (
-      <ul className="divide-y divide-slate-100" aria-busy={isFetching || undefined}>
-        {candidates.map((user) => (
-          <li key={user._id} className="flex items-center gap-3 py-3">
-            <Avatar user={user} />
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="truncate text-sm font-medium text-slate-900">{user.name}</span>
-                <RoleBadge role={user.role} />
-              </p>
-              <p className="truncate text-xs text-slate-500">{user.email}</p>
-            </div>
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={UserPlus}
-              loading={addingId === user._id}
-              disabled={Boolean(addingId) && addingId !== user._id}
-              onClick={() => handleAdd(user)}
-              aria-label={`Add ${user.name}`}
-            >
-              Add
-            </Button>
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul className="divide-y divide-slate-100" aria-busy={isFetching || undefined}>
+          {candidates.map((user) => (
+            <li key={user._id} className="flex items-center gap-3 py-3">
+              <Avatar user={user} />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="truncate text-sm font-medium text-slate-900">{user.name}</span>
+                  <RoleBadge role={user.role} />
+                </p>
+                <p className="truncate text-xs text-slate-500">{user.email}</p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={UserPlus}
+                loading={addingId === user._id}
+                disabled={Boolean(addingId) && addingId !== user._id}
+                onClick={() => handleAdd(user)}
+                aria-label={`Add ${user.name}`}
+              >
+                Add
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {hasMore && (
+          <p className="pt-3 text-center text-xs text-slate-500">
+            Showing the first {data.data.length} of {data.total} users. Type a name or email to
+            narrow the list.
+          </p>
+        )}
+      </>
     );
   };
 

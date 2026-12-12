@@ -1,17 +1,30 @@
+import { Suspense } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '../components/layout/AppLayout';
+import { AuthSkeleton } from '../components/layout/AppShellSkeleton';
+import { PageSkeleton } from '../components/layout/PageSkeleton';
 import { ProjectLayout } from '../components/layout/ProjectLayout';
 import { ProtectedRoute, PublicOnlyRoute } from '../components/layout/routeGuards';
 import { RouteErrorPage } from '../components/errors/RouteErrorPage';
-import LoginPage from '../features/auth/LoginPage';
-import RegisterPage from '../features/auth/RegisterPage';
-import DashboardPage from '../features/dashboard/DashboardPage';
-import ProjectsPage from '../features/projects/ProjectsPage';
-import ProjectDetailsPage from '../features/projects/ProjectDetailsPage';
-import BoardPage from '../features/issues/BoardPage';
-import IssueListPage from '../features/issues/IssueListPage';
-import IssueDetailsRoute from '../features/issues/IssueDetailsRoute';
-import NotFoundPage from '../features/misc/NotFoundPage';
+
+import {
+  BoardPage,
+  DashboardPage,
+  IssueDetailsRoute,
+  IssueListPage,
+  LoginPage,
+  NotFoundPage,
+  ProjectDetailsPage,
+  ProjectsPage,
+  RegisterPage,
+} from './lazyPages';
+
+/** Wraps a lazy page so a skeleton (never a spinner) shows while its code loads. */
+const page = (Component, fallback = <PageSkeleton />) => (
+  <Suspense fallback={fallback}>
+    <Component />
+  </Suspense>
+);
 
 /*
  * Route map
@@ -34,8 +47,8 @@ export const router = createBrowserRouter([
     element: <PublicOnlyRoute />,
     errorElement: <RouteErrorPage fullScreen />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
+      { path: '/login', element: page(LoginPage, <AuthSkeleton />) },
+      { path: '/register', element: page(RegisterPage, <AuthSkeleton />) },
     ],
   },
   {
@@ -50,26 +63,26 @@ export const router = createBrowserRouter([
             // Errors in a page render here, inside the layout (sidebar keeps working).
             errorElement: <RouteErrorPage />,
             children: [
-              { index: true, element: <DashboardPage /> },
-              { path: 'projects', element: <ProjectsPage /> },
+              { index: true, element: page(DashboardPage) },
+              { path: 'projects', element: page(ProjectsPage) },
               {
                 path: 'projects/:projectId',
                 element: <ProjectLayout />,
                 children: [
-                  { index: true, element: <ProjectDetailsPage /> },
+                  { index: true, element: page(ProjectDetailsPage) },
                   {
                     path: 'board',
-                    element: <BoardPage />,
-                    children: [{ path: 'issues/:issueId', element: <IssueDetailsRoute /> }],
+                    element: page(BoardPage),
+                    children: [{ path: 'issues/:issueId', element: page(IssueDetailsRoute, null) }],
                   },
                   {
                     path: 'list',
-                    element: <IssueListPage />,
-                    children: [{ path: 'issues/:issueId', element: <IssueDetailsRoute /> }],
+                    element: page(IssueListPage),
+                    children: [{ path: 'issues/:issueId', element: page(IssueDetailsRoute, null) }],
                   },
                 ],
               },
-              { path: '*', element: <NotFoundPage /> },
+              { path: '*', element: page(NotFoundPage) },
             ],
           },
         ],

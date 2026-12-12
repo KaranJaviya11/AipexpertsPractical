@@ -40,14 +40,14 @@ function AssigneeCell({ user }) {
   );
 }
 
-function SortHeader({ field, label, sort, onSort }) {
+function SortHeader({ field, label, sort, onSort, className }) {
   const active = sort.sortBy === field;
   const Icon = active ? (sort.order === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
   const nextOrder = active ? (sort.order === 'asc' ? 'desc' : 'asc') : SORTABLE_COLUMNS[field];
   return (
     <th
       scope="col"
-      className="px-3 py-2.5"
+      className={clsx('px-3 py-2.5', className)}
       aria-sort={active ? (sort.order === 'asc' ? 'ascending' : 'descending') : undefined}
     >
       <button
@@ -68,6 +68,10 @@ const plainHeader = (label, className) => (
   </th>
 );
 
+// Lower-priority columns appear only from xl, so the table fits tablets and laptops
+// without sideways scrolling (type is in the issue panel; "Updated" is also a sort option).
+const WIDE_ONLY = 'hidden xl:table-cell';
+
 /** md+ : table. Row click (or the title link) opens the issue. */
 export function IssueTable({ issues, issueLink, onOpen, sort, onSort }) {
   return (
@@ -77,12 +81,18 @@ export function IssueTable({ issues, issueLink, onOpen, sort, onSort }) {
           <tr>
             {plainHeader('Key', 'w-28')}
             {plainHeader('Title')}
-            {plainHeader('Type')}
+            {plainHeader('Type', WIDE_ONLY)}
             {plainHeader('Status')}
             <SortHeader field="priority" label="Priority" sort={sort} onSort={onSort} />
             {plainHeader('Assignee')}
             <SortHeader field="dueDate" label="Due date" sort={sort} onSort={onSort} />
-            <SortHeader field="updatedAt" label="Updated" sort={sort} onSort={onSort} />
+            <SortHeader
+              field="updatedAt"
+              label="Updated"
+              sort={sort}
+              onSort={onSort}
+              className={WIDE_ONLY}
+            />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -107,7 +117,7 @@ export function IssueTable({ issues, issueLink, onOpen, sort, onSort }) {
                   {issue.title}
                 </Link>
               </td>
-              <td className="px-3 py-3">
+              <td className={clsx('px-3 py-3', WIDE_ONLY)}>
                 <TypeBadge type={issue.type} />
               </td>
               <td className="px-3 py-3">
@@ -122,7 +132,7 @@ export function IssueTable({ issues, issueLink, onOpen, sort, onSort }) {
               <td className="px-3 py-3">
                 <DueDate issue={issue} />
               </td>
-              <td className="px-3 py-3 whitespace-nowrap text-slate-500">
+              <td className={clsx('px-3 py-3 whitespace-nowrap text-slate-500', WIDE_ONLY)}>
                 {formatRelative(issue.updatedAt)}
               </td>
             </tr>

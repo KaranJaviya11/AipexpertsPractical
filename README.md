@@ -4,10 +4,10 @@ A web-based project and issue tracker inspired by JIRA: projects with members, i
 JIRA-style board (drag and drop between status columns), comments, activity history, search,
 filters, pagination and a dashboard, with role-based access (ADMIN, MANAGER, MEMBER).
 
-| Part     | Stack                                                        | Status      |
-| -------- | ------------------------------------------------------------ | ----------- |
-| Backend  | Node.js 20+, Express 5, MongoDB (local) + Mongoose, Joi, JWT | Done        |
-| Frontend | React.js                                                     | In progress |
+| Part     | Stack                                                                                                 | Status |
+| -------- | ----------------------------------------------------------------------------------------------------- | ------ |
+| Backend  | Node.js 20+, Express 5, MongoDB (local) + Mongoose, Joi, JWT, Jest + Supertest                        | Done   |
+| Frontend | React 19 (Vite), Tailwind CSS v4, React Router, TanStack Query, react-hook-form + zod, dnd-kit, axios | Done   |
 
 ```
 /
@@ -25,8 +25,20 @@ filters, pagination and a dashboard, with role-based access (ADMIN, MANAGER, MEM
 │   │   ├── app.js        Express app
 │   │   └── server.js     starts the server
 │   ├── scripts/seed.js   sample data
+│   ├── tests/            Jest + Supertest (integration + unit)
 │   └── docs/             DB_DESIGN.md, api-curl.md, postman_collection.json
-├── frontend/           React app (in progress)
+├── frontend/           React app (Vite)
+│   └── src/
+│       ├── app/          router (lazy-loaded pages), React Query client, providers
+│       ├── api/          axios client (token + refresh), one module per API area, query keys
+│       ├── context/      AuthProvider (session restore, login, logout)
+│       ├── components/
+│       │   ├── ui/       Button, inputs, badges, Avatar, Modal, Drawer, skeletons, Pagination, ...
+│       │   ├── layout/   AppLayout, ProjectLayout, route guards, user menu, skeletons
+│       │   └── errors/   route error page, section error boundary
+│       ├── features/     auth, dashboard, projects, issues (board, list, create, details), comments
+│       ├── hooks/        useAuth, usePermissions, useUrlFilters, useDebounce, useMediaQuery, ...
+│       └── utils/        labels/colours, dates, API errors, permission rules, paths
 └── CLAUDE.md
 ```
 
@@ -62,13 +74,17 @@ npm run dev     # http://localhost:5000/api  (npm start for production mode)
 
 Check it: `GET http://localhost:5000/api/health` → `{ "status": "ok", "database": "connected" }`.
 
-| Script           | What it does                                 |
-| ---------------- | -------------------------------------------- |
-| `npm run dev`    | Start with auto-restart (nodemon)            |
-| `npm start`      | Start                                        |
-| `npm run seed`   | Seed admin + sample data (safe to run again) |
-| `npm run lint`   | ESLint                                       |
-| `npm run format` | Prettier                                     |
+| Script           | What it does                                   |
+| ---------------- | ---------------------------------------------- |
+| `npm run dev`    | Start with auto-restart (nodemon)              |
+| `npm start`      | Start                                          |
+| `npm run seed`   | Seed admin + sample data (safe to run again)   |
+| `npm test`       | Jest + Supertest suite (uses `mini_jira_test`) |
+| `npm run lint`   | ESLint                                         |
+| `npm run format` | Prettier                                       |
+
+The tests run against a separate `mini_jira_test` database (set in `tests/setup/env.js`) and never
+touch the development data.
 
 ### Seeded accounts
 
@@ -93,7 +109,48 @@ database first.
 
 ### Frontend setup
 
-_To be added with the frontend._
+Start the backend first (above), then:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+npm run dev                 # http://localhost:3000
+```
+
+`frontend/.env` has one variable:
+
+| Variable            | Example                     | Description          |
+| ------------------- | --------------------------- | -------------------- |
+| `VITE_API_BASE_URL` | `http://localhost:5000/api` | Backend API base URL |
+
+The dev server runs on port **3000** because the backend's `CLIENT_URL` (CORS and the refresh
+cookie) expects that origin. If you change the port, change `CLIENT_URL` too.
+
+| Script            | What it does                           |
+| ----------------- | -------------------------------------- |
+| `npm run dev`     | Dev server with hot reload (port 3000) |
+| `npm run build`   | Production build to `dist/`            |
+| `npm run preview` | Serve the production build (port 3000) |
+| `npm run lint`    | ESLint                                 |
+| `npm run format`  | Prettier (with Tailwind class sorting) |
+
+Log in with one of the [seeded accounts](#seeded-accounts) above, e.g. the manager
+`mia.manager@example.com` / `Password123`.
+
+#### Screens
+
+| Route                                 | Screen                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `/login`, `/register`                 | Login, registration (new accounts are MEMBERs)                              |
+| `/`                                   | Dashboard: stat cards, issues by status, open issues by priority, due today |
+| `/projects`                           | Project list: search, status filter, pagination; ADMIN creates projects     |
+| `/projects/:id`                       | Project details and members; ADMIN edits and adds/removes members           |
+| `/projects/:id/board`                 | JIRA board: drag and drop, filters, infinite scroll per column              |
+| `/projects/:id/list`                  | Issue table/cards with filters, sorting and page-based pagination           |
+| `/projects/:id/board/issues/:issueId` | Issue details panel over the board (also `/list/issues/:issueId`)           |
+
+Every screen works on phones (375 px), tablets (768 px), laptops (1024 px) and desktops (1440 px).
 
 ---
 
@@ -233,15 +290,48 @@ An assignee must be a member of the project.
   limit 100 kB, user search input escaped before use in regular expressions, passwords and token
   hashes never returned.
 
+### Frontend
+
+- **Server state with TanStack Query, auth state in React Context.** No Redux: almost all state is
+  API data, which React Query caches, refetches and invalidates. All cache keys live in
+  `api/queryKeys.js`, so a change in one screen refreshes the others (e.g. moving a card refreshes
+  the list view and dashboard).
+- **Access token in memory only** (never in localStorage). After a reload the session is restored
+  with `POST /auth/refresh` via the httpOnly cookie. The axios client refreshes an expired token
+  once and retries; all requests in a tab share a single refresh call.
+- **Route guards:** `ProtectedRoute` sends logged-out users to `/login` (and back to the page they
+  asked for after login); `PublicOnlyRoute` keeps logged-in users out of `/login` and `/register`.
+  Project access itself is enforced by the API; the UI shows its 403/404.
+- **Permissions in the UI** (`usePermissions`) only hide or disable actions — e.g. a MEMBER sees a
+  lock on cards not assigned to them. The backend checks every request again.
+- **Board:** one request loads the first 20 cards of every column; each column then loads more on
+  its own when scrolled (cursor pagination). Drag and drop (`@dnd-kit/core`) works with mouse,
+  touch (press and hold) and keyboard, and is **optimistic**: the card moves at once and moves back
+  with an error toast if the API refuses.
+- **Issue details** open as a drawer on top of the board or list with their own URL (refresh-safe
+  and shareable); full screen on phones.
+- **Filters, search and pages are kept in the URL**, so refresh and links keep them.
+- **Forms:** react-hook-form + zod with the same rules as the backend; server validation errors are
+  shown on the matching fields.
+- **Loading and errors:** skeleton loaders everywhere (no full-page spinners); every data section
+  has an error state with "Try again"; render crashes are caught by a route error page and by
+  per-section error boundaries, so one broken widget does not take the page down.
+- **Responsive design** with Tailwind breakpoints: sidebar from `lg`, menu drawer below; tables
+  from `md`, cards on phones; board columns scroll sideways below `lg`.
+- **Code splitting:** each page is a lazy-loaded chunk with a skeleton fallback.
+
 ## Known limitations
 
 - **No multi-document transactions:** local single-node MongoDB does not support them. The main
   write always happens first (e.g. issue saved, then activity); a crash in between could leave an
   issue without its activity row. The atomic counter and unique indexes still prevent duplicates.
 - **Refresh in several tabs at once:** two simultaneous refreshes with the same cookie look like
-  token reuse and end the session. The frontend must send one refresh at a time.
-- **Automated tests not included yet** (optional in the brief). Every phase was verified with
-  scripted end-to-end checks against a separate throwaway database.
+  token reuse and end the session. Within one tab the frontend sends a single refresh; two tabs
+  reloaded at the exact same moment can still log the user out.
+- **Frontend automated tests are not included** (backend has 183 Jest + Supertest tests). The
+  frontend was verified manually in the browser as ADMIN, MANAGER and MEMBER at 4 screen widths.
+- **Role shown in the UI** comes from login/refresh; if an admin changes a user's role, the backend
+  ends that user's sessions, so they log in again and see the new role.
 - **Search** uses case-insensitive regular expressions (finds partial words) and is not
   index-backed; fine for the size of one project, would need a text/Atlas Search index at scale.
 - **"Today" / "overdue"** use the UTC calendar day.
@@ -251,7 +341,15 @@ An assignee must be a member of the project.
 
 ## Optional features implemented
 
-None of the optional list (real-time updates, optimistic UI, automated tests, Redis, advanced audit
-log, CSV import) yet. Extras beyond the required scope: refresh-token sessions with rotation and
-reuse detection, logout from all devices, cursor-based board pagination, dashboard open issues per
-priority and today's due issues, 20-minute comment edit window with `editedAt`.
+From the optional list:
+
+- **Optimistic UI** — dragging a card updates the board immediately and reverts if the API fails.
+- **Unit/integration tests** — backend only: 183 Jest + Supertest tests covering authentication,
+  issue creation, authorization, status changes, comments, search/board and the dashboard.
+
+Not implemented: real-time updates, Redis caching, advanced audit log, CSV import.
+
+Extras beyond the required scope: refresh-token sessions with rotation and reuse detection, logout
+from all devices, cursor-based board pagination with per-column infinite scroll, keyboard and
+touch drag and drop, dashboard open issues per priority and today's due issues, 20-minute comment
+edit window with `editedAt`, issue details with their own URL, lazy-loaded pages.

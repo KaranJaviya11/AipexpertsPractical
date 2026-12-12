@@ -71,8 +71,11 @@ export function useRemoveMember(projectId) {
 }
 
 /** User search for the "Add member" dialog (ADMIN/MANAGER only on the backend). */
+/** Users fetched per search. Existing members are filtered out on the client. */
+export const USER_SEARCH_LIMIT = 50;
+
 export function useUserSearch(search, { enabled = true } = {}) {
-  const params = cleanParams({ search: search.trim(), limit: 10 });
+  const params = cleanParams({ search: search.trim(), limit: USER_SEARCH_LIMIT });
   return useQuery({
     queryKey: queryKeys.users.list(params),
     queryFn: () => usersApi.list(params),
