@@ -15,6 +15,18 @@ const nodeGlobals = {
   setImmediate: 'readonly',
 };
 
+const jestGlobals = {
+  describe: 'readonly',
+  it: 'readonly',
+  test: 'readonly',
+  expect: 'readonly',
+  jest: 'readonly',
+  beforeAll: 'readonly',
+  beforeEach: 'readonly',
+  afterAll: 'readonly',
+  afterEach: 'readonly',
+};
+
 module.exports = [
   {
     ignores: ['node_modules/**', 'logs/**', 'coverage/**'],
@@ -40,6 +52,12 @@ module.exports = [
       'no-throw-literal': 'error',
       'require-await': 'error',
       curly: ['error', 'all'],
+    },
+  },
+  {
+    files: ['tests/**/*.js'],
+    languageOptions: {
+      globals: { ...nodeGlobals, ...jestGlobals },
     },
   },
 ];
